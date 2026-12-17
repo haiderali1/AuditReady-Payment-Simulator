@@ -22,7 +22,9 @@ export function service(limit = Number(memory[1])) {
     if(get && path==='/live') return send(200,{alive:true});
     const payment = req.method==='POST' && path==='/api/payments';
     if(!payment && !(get && path==='/health')) return send(404,{error:'Unknown route'});
-    const peak = new URLSearchParams(query).get('load')==='peak';
+    const load = new URLSearchParams(query).get('load');
+    // Shared synthetic traffic alternates every ten minutes, even without a browser.
+    const peak = load === 'peak' || (load === 'auto' && Math.floor(Date.now()/600000)%2 === 1);
     const demand = peak ? 384 : 160;
     const ok = demand<=limit;
     send(ok?200:503,{simulated:true,limit,demand,reason:ok?'Ready':'OOMKilled',
