@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AuditReady • Payment monitor</title>
+<style>
+body{background:#edf2f6;color:#162c40;font:16px/1.6 system-ui;margin:0}
+main{max-width:860px;margin:6vh auto;padding:20px}
+header{color:#067567;font-weight:750;letter-spacing:2px;font-size:13px}
+h1{font-size:clamp(28px,5vw,44px);letter-spacing:-1.5px;margin:8px 0 20px}
+article{background:#102b40;color:white;border-radius:18px;padding:26px}
+h2{margin:0;font-size:27px;color:#64e1bc}
+[data-alert=true]{color:#ffb69d}
+section{display:flex;flex-wrap:wrap;gap:14px;margin:18px 0}
+section div{background:white;border-radius:14px;flex:1 1 170px;padding:20px;color:#526678}
+b{display:block;font-size:23px;color:#162c40}
+button,a{font:inherit;font-weight:650;cursor:pointer}
+button{border:none;border-radius:9px;padding:12px 18px;background:#ffcc8b;color:#172f43}
+button+button{background:#dbe8ef}
+a{color:#00675f}
+small{color:#526678}
+</style>
+<main>
+<header>AUDITREADY &nbsp; / &nbsp; INCIDENT LAB</header>
+<h1>Payment service</h1>
+<article><h2 id="status" role="status">Connecting…</h2>
+<p id="detail">Checking the API and a synthetic ₹100 payment.</p>
+<section><button id="peak">Trigger memory surge</button><button id="normal">Return to normal load</button></section>
+</article>
+<section>
+<div>Memory demand / limit<b id="memory">—</b></div>
+<div>Health probe<b id="health">—</b></div>
+<div>₹100 payment<b id="payment">—</b></div>
+</section>
+<p id="stamp"></p>
+<a href="https://github.com/haiderali1/AuditReady-Payment-Simulator/blob/main/values.yaml">Inspect deployed configuration on GitHub ↗</a>
+<p><small>Synthetic traffic only. This tab checks every five seconds while visible. Memory and payment outcomes are simulated. No money moves.</small></p>
+</main><script src="/monitor.js"></script></html>

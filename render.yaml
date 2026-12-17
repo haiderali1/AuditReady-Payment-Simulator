@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: auditready-payment-simulator
+    runtime: node
+    region: singapore
+    plan: free
+    buildCommand: node --check monitor.js && node --test
+    startCommand: node cloud.mjs
+    healthCheckPath: /live
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: NODE_VERSION
+        value: "24"

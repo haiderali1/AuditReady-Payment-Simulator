@@ -1,0 +1,27 @@
+# AuditReady payment incident lab
+
+Double-click **Start-demo.cmd** on Windows with Node 24 installed, or run `node server.mjs` and visit http://127.0.0.1:4317/. Stop with Ctrl+C. No npm dependencies.
+
+## Demo
+
+1. Wait for Healthy. Test a synthetic ₹100 payment. Both probes return HTTP 200.
+2. Click **Trigger memory surge**. Modeled demand rises from 160 to 384 MiB against a 256 MiB limit. Payments return HTTP 503.
+3. After two failures, inspect the incident. **Copy AI brief** copies synthetic observations for optional manual review. No AI service is called.
+4. Click **Approve & simulate rollout**. This edits the tracked `values.yaml` from 256Mi to 512Mi. Run `git diff -- values.yaml` to inspect it. No automatic commits.
+5. Confirm two healthy checks under the same peak load. Export JSON before **Reset demo** clears history and restores 256Mi.
+
+## Design
+
+The Node process serves the dashboard and checks GET /health and POST /api/payments every two seconds. Payments take only amountPaise, a positive integer up to 1000000. GET /version, /api/transactions and /state expose local observations. The latest 48 samples, 20 manual payments and 40 events are kept in memory. Restart clears history and load but preserves the file.
+
+OOMKilled is simulated without exhausting RAM. The monitor shares the service process and cannot detect a full process crash. Local approval is a demonstration control. Do not expose this server publicly. Hosting needs authenticated controls, an independent monitor and surge state that survives a redeployment.
+
+Run `node --test` for local tests with temporary config copies and real HTTP requests. A GitHub Actions workflow is included for manual runs and pull requests after publishing. Review billing before publishing. No deployment credentials required.
+
+## Render Free demo
+
+Use the included render.yaml or choose Node 24, build with node --check monitor.js && node --test, start with node cloud.mjs and probe /live. Only cloud.mjs is intended for public hosting.
+
+Open the dashboard and trigger a surge. The visible tab polls GET /health?load=peak and POST /api/payments?load=peak every five seconds. Two consecutive 503 responses open an incident. Keep the tab open, review a pull request changing values.yaml to 512Mi, then merge and deploy. Confirm the new revision and two HTTP 200 results under peak load. Revert to 256Mi through Git for the next demo. Returning to normal load only changes this tab.
+
+This is a synthetic exercise. The cloud service accepts no payment details and has no configuration write routes. The monitor pauses when hidden. Render may sleep when idle.

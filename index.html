@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AuditReady · Payment operations</title><link rel="stylesheet" href="/style.css"><script defer src="/app.js"></script></head>
+<body><header><nav><strong><i>✓</i> AuditReady</strong><span>Incident lab</span><small>LOCAL SIMULATION</small></nav></header>
+<main><div class="row intro"><div><div class="label">SERVICE MONITOR / PAYMENTS</div><h1>Payment API <span id="phase" role="status">Connecting</span></h1>
+<div id="summary">Waiting for the first check…</div></div><div class="buttons"><button id="pay">Test ₹100 payment</button><button id="surge" class="primary" disabled>Trigger memory surge</button></div></div>
+<p id="notice" role="alert"></p>
+<section class="grid"><article><div class="row"><h2>Memory demand</h2><small id="load"></small></div>
+<div class="number"><b id="demand">—</b> MiB <span id="limit"></span></div>
+<canvas width="1080" height="300" aria-label="Recent memory demand against the configured limit"></canvas>
+<div class="row legend"><span>● Modeled demand　 ┄ Memory limit</span><span id="time"></span></div>
+<div class="probes"><div>GET /health <b id="health"></b></div><div>POST /api/payments <b id="payment"></b></div></div>
+</article>
+<article><div class="row"><h2>Recovery plan</h2><small id="rev"></small></div>
+<h3 id="headline"></h3><p id="why"></p>
+<pre>values.yaml
+resources:
+  limits:
+<span id="before"></span><span id="after"></span></pre>
+<button id="approve" class="primary" disabled>Approve &amp; simulate rollout</button>
+<p class="hint">Local file change only. No Kubernetes or cloud resources.</p></article></section>
+<article class="trail"><div class="row"><h2>Incident timeline</h2><div class="buttons"><button id="brief" disabled>Copy AI brief</button><button id="export">Export evidence</button><button id="reset">Reset demo</button></div></div><ol id="events"></ol></article>
+<footer>Rules-based diagnosis · Synthetic payments · No external requests or AI charges</footer></main></body></html>

@@ -1,0 +1,5 @@
+*.tmp
+*.log
+payment-incident-*.json
+.env*
+node_modules/
