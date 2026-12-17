@@ -19,3 +19,31 @@ jobs:
           node-version: '24'
       - run: node --check app.js
       - run: node --test
+  deploy:
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Trigger Render deployment
+        env:
+          RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$RENDER_DEPLOY_HOOK" ]; then
+            echo "Configure the RENDER_DEPLOY_HOOK repository secret first."
+            exit 1
+          fi
+          curl --fail --silent --show-error --output /dev/null --request POST \
+            --get --data-urlencode "ref=$GITHUB_SHA" "$RENDER_DEPLOY_HOOK"
+      - name: Verify deployed revision
+        run: |
+          for attempt in $(seq 1 40); do
+            revision=$(curl --silent --fail --max-time 60 https://auditready-payment-simulator.onrender.com/health | jq -r '.revision // empty') || revision=""
+            if [ "$revision" = "${GITHUB_SHA:0:8}" ]; then
+              echo "Render is serving the expected revision."
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "Render did not serve the expected revision before timeout."
+          exit 1
