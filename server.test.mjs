@@ -50,6 +50,26 @@ test('synthetic payments reject malformed amounts and unexpected data',async t=>
     assert.equal((await pay(input)).status,400);
   assert.deepEqual((await state()).transactions,[]);
 });
+
+test('two staged surges recover from 128 to 256 to 512 MiB',async t=>{
+  const folder=mkdtempSync(join(tmpdir(),'auditready-stages-'));
+  const config=join(folder,'values.yaml');
+  writeFileSync(config,'resources:\n  limits:\n    memory: 128Mi\n');
+  const app=await start({port:0,interval:0,config});
+  t.after(()=>{app.close();unlinkSync(config);rmdirSync(folder)});
+  const act=path=>fetch(app.origin+path,{method:'POST',headers:{'X-Demo-Action':'local'}});
+  for (const [demand,limit] of [[192,256],[384,512]]) {
+    assert.equal((await act('/surge')).status,200);
+    await app.check(); await app.check();
+    const failed=await (await fetch(app.origin+'/state')).json();
+    assert.equal(failed.phase,'Incident'); assert.equal(failed.demand,demand);
+    assert.equal((await act('/approve')).status,200);
+    await app.check(); await app.check();
+    const recovered=await (await fetch(app.origin+'/state')).json();
+    assert.equal(recovered.phase,'Healthy'); assert.equal(recovered.limit,limit);
+    assert.equal(recovered.incident.recovery.demand,demand);
+  }
+});
 test('control requests require local header, host and matching origin',async t=>{
   const {origin,get}=await setup(t);
   assert.equal((await get('/surge')).status,404);

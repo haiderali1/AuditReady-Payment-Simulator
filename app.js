@@ -31,8 +31,9 @@ function chart(samples){
 function render(s){
   state=s;
   el('brief').disabled=!s.incident;
-  const last=s.samples.at(-1),open=s.incident?.open, fixed=s.limit===512;
-  const ready=open&&!fixed&&s.incident.observed.reason==='OOMKilled';
+  const last=s.samples.at(-1),open=s.incident?.open, fixed=s.incident?.change && !open;
+  const ready=open&&s.reason==='OOMKilled'&&[128,256].includes(s.limit);
+  const next=s.limit===128?256:512;
   text('phase',s.phase);
   el('phase').className=s.phase==='Healthy'?'good':s.phase==='Incident'?'bad':'wait';
   text('summary',s.reason==='OOMKilled'?'Payment requests are failing. Demand exceeds the container limit.':
@@ -43,13 +44,13 @@ function render(s){
     text(id,code??'—');el(id).className=code===200?'good':last?'bad':'';
   }
   chart(s.samples);text('rev','REVISION '+s.revision);
-  text('headline',fixed?(open?'Verifying recovery':s.incident?'Recovery verified':'Higher limit active'):ready?'OOMKilled · memory limit exceeded':s.surge?'Confirming failure':'Monitoring normally');
-  text('why',fixed?'The 512 MiB limit leaves '+(512-s.demand)+' MiB spare at current demand.':
-    ready?'384 MiB demand exceeds 256 MiB by 128 MiB. Raise the limit to 512 MiB and retest at the same load.':
+  text('headline',fixed?'Recovery verified':ready?'OOMKilled · memory limit exceeded':s.surge?'Checking surge':'Monitoring normally');
+  text('why',fixed?'The '+s.limit+' MiB limit leaves '+(s.limit-s.demand)+' MiB spare at current demand.':
+    ready?s.demand+' MiB demand exceeds '+s.limit+' MiB. Raise the limit to '+next+' MiB and retest at the same load.':
     s.surge?'Two consecutive failed checks are required before a change.':'Trigger a surge to test how a memory limit affects payments.');
-  text('before',(ready?'- ':'  ')+'  memory: '+s.limit+'Mi');text('after',ready?'+   memory: 512Mi':'');
-  el('approve').disabled=!ready;el('surge').disabled=fixed||s.surge||s.phase!=='Healthy';
-  text('approve',fixed?'512Mi applied':'Approve & simulate rollout');
+  text('before',(ready?'- ':'  ')+'  memory: '+s.limit+'Mi');text('after',ready?'+   memory: '+next+'Mi':'');
+  el('approve').disabled=!ready;el('surge').disabled=s.limit===512||!!open||s.phase!=='Healthy';
+  text('approve',fixed?s.limit+'Mi applied':'Approve & simulate rollout');
   el('events').replaceChildren(...s.events.map(e=>{
     const li=document.createElement('li'),t=document.createElement('time');t.textContent=clock(e.at);
     li.append(t,e.message);return li;
@@ -74,7 +75,7 @@ async function act(id){
   finally{pending=false}
 }
 for(const id of ['pay','surge','approve','reset'])el(id).onclick=()=>{
-  if(id==='reset'&&!confirm('Clear this demo run and restore 256Mi? Export evidence first if needed.'))return;
+  if(id==='reset'&&!confirm('Clear this demo run and restore the starting limit? Export evidence first if needed.'))return;
   act(id);
 };
 el('brief').onclick=async()=>{

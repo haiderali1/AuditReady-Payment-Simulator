@@ -3,8 +3,8 @@ import {readFileSync} from 'node:fs';
 
 const read = name => readFileSync(new URL(name, import.meta.url), 'utf8');
 const config = read('values.yaml').replaceAll('\r','').trim();
-const memory = /^resources:\n  limits:\n    memory: (256|512)Mi$/.exec(config);
-if (!memory) throw Error('Expected a 256Mi or 512Mi demo limit');
+const memory = /^resources:\n  limits:\n    memory: (128|256|512)Mi$/.exec(config);
+if (!memory) throw Error('Expected a 128Mi, 256Mi or 512Mi demo limit');
 const page = read('cloud.html');
 const script = read('monitor.js');
 export function service(limit = Number(memory[1])) {
@@ -25,7 +25,7 @@ export function service(limit = Number(memory[1])) {
     const load = new URLSearchParams(query).get('load');
     // Shared synthetic traffic alternates every ten minutes, even without a browser.
     const peak = load === 'peak' || (load === 'auto' && Math.floor(Date.now()/600000)%2 === 1);
-    const demand = peak ? 384 : 160;
+    const demand = load === 'stage1' ? 192 : load === 'stage2' || peak ? 384 : 80;
     const ok = demand<=limit;
     send(ok?200:503,{simulated:true,limit,demand,reason:ok?'Ready':'OOMKilled',
       revision:process.env.RENDER_GIT_COMMIT?.slice(0,8)||'local',

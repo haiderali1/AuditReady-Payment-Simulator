@@ -10,11 +10,12 @@ const assets={'/':['index.html','text/html'],'/style.css':['style.css','text/css
 export async function start({port=4317,config=file('values.yaml'),interval=2000}={}){
   function readLimit(){
     const raw=readFileSync(config,'utf8').replaceAll('\r','').trimEnd();
-    const n=[256,512].find(x=>yaml(x).trimEnd()===raw);
-    if(!n)throw Error('Expected demo values.yaml with memory 256Mi or 512Mi');
+    const n=[128,256,512].find(x=>yaml(x).trimEnd()===raw);
+    if(!n)throw Error('Expected demo values.yaml with memory 128Mi, 256Mi or 512Mi');
     return n;
   }
-  let limit=readLimit(),surge=false,revision=1,epoch=0,origin,busy=false;
+  let limit=readLimit(),surge=false,surgeDemand=0,revision=1,epoch=0,origin,busy=false;
+  const initialLimit=limit;
   let phase='Starting',incident=null,failed=0,passed=0;
   const events=[],samples=[],transactions=[];
   function log(message){
@@ -23,7 +24,7 @@ export async function start({port=4317,config=file('values.yaml'),interval=2000}
   }
   // Model the working set, never allocate the simulated memory.
   function health(){
-    const demand=surge?384:160;
+    const demand=surge?surgeDemand:80;
     return {limit,demand,surge,revision,reason:demand>limit?'OOMKilled':'Ready'};
   }
   function apply(next){
@@ -75,16 +76,18 @@ export async function start({port=4317,config=file('values.yaml'),interval=2000}
       }
       if(req.headers['x-demo-action']!=='local')return send({},403);
       if(path==='/surge'){
-        if(limit!==256||surge||phase!=='Healthy')return send({error:'Reset before another surge.'},409);
-        surge=true;epoch++;log('Traffic surge · demand rose to 384 MiB');
+        if(![128,256].includes(limit)||incident?.open||phase!=='Healthy'||(surge&&limit===128))return send({error:'Wait for recovery or reset before another surge.'},409);
+        surge=true;surgeDemand=limit===128?192:384;incident=null;failed=passed=0;
+        epoch++;log('Traffic surge · demand rose to '+surgeDemand+' MiB');
       }else if(path==='/approve'){
-        if(!incident?.open||incident.observed.reason!=='OOMKilled'||!surge||limit!==256)
+        if(!incident?.open||incident.observed.reason!=='OOMKilled'||!surge||![128,256].includes(limit))
           return send({error:'No confirmed memory incident.'},409);
-        apply(512);incident.change={at:Date.now(),from:'256Mi',to:'512Mi',revision};
-        log('Operator approved 512Mi · simulated rollout r'+revision);
+        const previous=limit,next=limit===128?256:512;
+        apply(next);incident.change={at:Date.now(),from:previous+'Mi',to:next+'Mi',revision};
+        log('Operator approved '+next+'Mi · simulated rollout r'+revision);
       }else if(path==='/reset'){
-        apply(256);surge=false;incident=null;passed=failed=0;phase='Starting';
-        events.length=samples.length=transactions.length=0;log('Demo reset · 256Mi restored');
+        apply(initialLimit);surge=false;surgeDemand=0;incident=null;passed=failed=0;phase='Starting';
+        events.length=samples.length=transactions.length=0;log('Demo reset · '+initialLimit+'Mi restored');
       }else return send({},404);
       send({ok:true});
     }catch(e){send({error:e.message},500)}
