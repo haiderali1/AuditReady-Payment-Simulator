@@ -1,9 +1,9 @@
 const el = id => document.getElementById(id);
-let peak = sessionStorage.load === 'peak';
+let load = ['stage1','stage2'].includes(sessionStorage.load) ? sessionStorage.load : 'normal';
 let epoch = 0, timer, failures = 0, passes = 0, incident = false;
-function select(load) {
-  sessionStorage.load = load;
-  peak = load === 'peak';
+function select(next) {
+  sessionStorage.load = next;
+  load = next;
   failures = passes = 0;
   incident = false;
   restart();
@@ -13,11 +13,12 @@ function restart() {
   epoch++;
   if (!document.hidden) check(epoch);
 }
-el('peak').onclick = () => select('peak');
+el('stage1').onclick = () => select('stage1');
+el('stage2').onclick = () => select('stage2');
 el('normal').onclick = () => select('normal');
 document.addEventListener('visibilitychange', restart);
 async function check(id) {
-  const query = peak ? '?load=peak' : '?load=normal';
+  const query = '?load=' + load;
   try {
     const signal = AbortSignal.timeout(15000);
     const [health, payment] = await Promise.all([
@@ -33,8 +34,8 @@ async function check(id) {
     if(passes >= 2) incident = false;
     el('status').dataset.alert = String(incident || !health.ok);
     el('status').textContent = !health.ok ? (incident ? 'Incident open · OOMKilled' : 'First failed probe') :
-      incident ? 'Verifying recovery' : peak ? 'Healthy under peak load' : 'Healthy · normal load';
-    el('detail').textContent = !health.ok ? 'Peak demand exceeds the limit. Review a change from 256Mi to 512Mi in values.yaml and deploy it with peak load still active.' :
+      incident ? 'Verifying recovery' : load !== 'normal' ? 'Healthy under peak load' : 'Healthy · normal load';
+    el('detail').textContent = !health.ok ? 'Demand exceeds the limit. AuditReady can propose the next configured memory level.' :
       'Memory demand fits within the configured limit. Consecutive successful probes: '+passes;
     el('memory').textContent = data.demand+' / '+data.limit+' MiB';
     el('health').textContent = 'HTTP '+health.status;

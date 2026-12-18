@@ -25,3 +25,9 @@ Use the included render.yaml or choose Node 24, build with node --check monitor.
 Open the dashboard and trigger a surge. The visible tab polls GET /health?load=peak and POST /api/payments?load=peak every five seconds. Two consecutive 503 responses open an incident. Keep the tab open, review a pull request changing values.yaml to 512Mi, then merge and deploy. Confirm the new revision and two HTTP 200 results under peak load. Revert to 256Mi through Git for the next demo. Returning to normal load only changes this tab.
 
 This is a synthetic exercise. The cloud service accepts no payment details and has no configuration write routes. The monitor pauses when hidden. Render may sleep when idle.
+# Staged memory demonstration
+
+The simulator now starts at 128 MiB. Use Stage 1 to model 192 MiB demand and Stage 2 to model 384 MiB. The expected configuration changes are 128 → 256 → 512 MiB. Keep each load active while checking recovery. The cloud dashboard provides both stage buttons. The local simulator advances to the next stage after recovery.
+
+These limits and OOM results are synthetic. No container memory is allocated or changed. Run `node --test` for the local and cloud simulation tests. Publish changes through the existing GitHub Actions and Render deployment workflow before testing the hosted site.
+
