@@ -31,3 +31,13 @@ The simulator now starts at 128 MiB. Use Stage 1 to model 192 MiB demand and Sta
 
 These limits and OOM results are synthetic. No container memory is allocated or changed. Run `node --test` for the local and cloud simulation tests. Publish changes through the existing GitHub Actions and Render deployment workflow before testing the hosted site.
 
+## Payment timeout regression (cloud simulator)
+
+`gateway.json` controls a simulated gateway timeout. The normal value is 500 ms. The simulated gateway responds in 100 ms, without external requests or real waiting.
+
+1. In a separate demo branch, change `timeoutMs` from 500 to 5 and open a PR. Merge and deploy when ready to demonstrate the faulty revision.
+2. Check the cloud dashboard. Health remains HTTP 200 while the synthetic payment returns HTTP 504 with `GatewayTimeout` and the deployed revision.
+3. Restore `timeoutMs` to 500 in a rollback PR. After review, merge and deploy. Verify both probes return HTTP 200 on the new revision.
+
+The cloud dashboard detects this failure while visible. Configure AuditReady's gateway-timeout endpoint with matching health and transaction URLs to enable scheduled investigation. The memory stages remain available independently. No real payment is processed.
+
