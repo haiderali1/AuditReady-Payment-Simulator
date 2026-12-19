@@ -27,20 +27,23 @@ async function check(id) {
     const data = await health.json(), receipt = await payment.json();
     if(id !== epoch) return;
     if(!data.simulated || !receipt.simulated || data.revision !== receipt.revision ||
-       health.status !== payment.status || ![200,503].includes(health.status)) throw Error();
-    failures = health.ok ? 0 : failures+1;
-    passes = health.ok ? passes+1 : 0;
+       ![200,503].includes(health.status) || ![200,503,504].includes(payment.status) ||
+       (payment.status===504 && (!health.ok || receipt.reason!=='GatewayTimeout'))) throw Error();
+    const ok = health.ok && payment.ok;
+    failures = ok ? 0 : failures+1;
+    passes = ok ? passes+1 : 0;
     if(failures >= 2) incident = true;
     if(passes >= 2) incident = false;
-    el('status').dataset.alert = String(incident || !health.ok);
-    el('status').textContent = !health.ok ? (incident ? 'Incident open · OOMKilled' : 'First failed probe') :
+    el('status').dataset.alert = String(incident || !ok);
+    el('status').textContent = !ok ? (incident ? 'Incident open · '+receipt.reason : 'First failed probe') :
       incident ? 'Verifying recovery' : load !== 'normal' ? 'Healthy under peak load' : 'Healthy · normal load';
-    el('detail').textContent = !health.ok ? 'Demand exceeds the limit. AuditReady can propose the next configured memory level.' :
+    el('detail').textContent = payment.status===504 ? 'Health is green, but the synthetic gateway timed out. Check the deployed timeout setting.' :
+      !health.ok ? 'Demand exceeds the limit. AuditReady can propose the next configured memory level.' :
       'Memory demand fits within the configured limit. Consecutive successful probes: '+passes;
     el('memory').textContent = data.demand+' / '+data.limit+' MiB';
     el('health').textContent = 'HTTP '+health.status;
     el('payment').textContent = 'HTTP '+payment.status;
-    el('stamp').textContent = 'Revision '+data.revision+' · Checked '+new Date().toLocaleTimeString();
+    el('stamp').textContent = 'Revision '+data.revision+' · Gateway timeout '+receipt.gatewayTimeoutMs+' ms · Checked '+new Date().toLocaleTimeString();
   } catch {
     if(id !== epoch) return;
     failures = passes = 0;

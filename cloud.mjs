@@ -7,7 +7,13 @@ const memory = /^resources:\n  limits:\n    memory: (128|256|512)Mi$/.exec(confi
 if (!memory) throw Error('Expected a 128Mi, 256Mi or 512Mi demo limit');
 const page = read('cloud.html');
 const script = read('monitor.js');
-export function service(limit = Number(memory[1])) {
+const gateway = JSON.parse(read('gateway.json'));
+function timeoutValue(value) {
+  if (!Number.isInteger(value) || value < 1 || value > 10000) throw Error('Invalid gateway timeout');
+  return value;
+}
+export function service(limit = Number(memory[1]), {gatewayTimeoutMs = gateway.timeoutMs} = {}) {
+  timeoutValue(gatewayTimeoutMs);
   return createServer((req,res) => {
     function send(code,body,type='application/json') {
       res.writeHead(code, {'Content-Type':type+'; charset=utf-8','Cache-Control':'no-store',
@@ -26,9 +32,13 @@ export function service(limit = Number(memory[1])) {
     // Shared synthetic traffic alternates every ten minutes, even without a browser.
     const peak = load === 'peak' || (load === 'auto' && Math.floor(Date.now()/600000)%2 === 1);
     const demand = load === 'stage1' ? 192 : load === 'stage2' || peak ? 384 : 80;
-    const ok = demand<=limit;
-    send(ok?200:503,{simulated:true,limit,demand,reason:ok?'Ready':'OOMKilled',
+    const memoryOK = demand<=limit;
+    // Model a 100 ms gateway response without sleeping or contacting a real gateway.
+    const timedOut = payment && memoryOK && gatewayTimeoutMs < 100;
+    const ok = memoryOK && !timedOut;
+    send(ok?200:timedOut?504:503,{simulated:true,limit,demand,reason:timedOut?'GatewayTimeout':memoryOK?'Ready':'OOMKilled',
       revision:process.env.RENDER_GIT_COMMIT?.slice(0,8)||'local',
+      ...(payment?{gatewayTimeoutMs,simulatedGatewayLatencyMs:100}:{}),
       payment:payment?(ok?'Approved':'Unavailable'):undefined});
   });
 }
