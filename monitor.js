@@ -1,18 +1,34 @@
 const el = id => document.getElementById(id);
-let epoch = 0, timer, failures = 0, passes = 0, incident = false, token = '';
+let epoch = 0, timer, failures = 0, passes = 0, incident = false, changing = false;
 async function select(load) {
-  if (!token) token = window.prompt('Enter the demo control token') || '';
-  if (!token) return;
+  if (changing) return;
+  const token = el('control-token').value;
+  const message = el('control-message');
+  if (token.length < 32) {
+    message.textContent = 'Enter the demo control token (at least 32 characters).';
+    el('control-token').focus();
+    return;
+  }
+  changing = true;
+  for (const id of ['stage1', 'stage2', 'normal']) el(id).disabled = true;
+  message.textContent = 'Changing shared simulator load…';
   try {
     const response = await fetch('/demo/load', {
       method: 'POST', headers: {'Content-Type':'application/json', Authorization:'Bearer '+token},
       body: JSON.stringify({load})
     });
+    if (response.status === 403) {
+      message.textContent = 'Token rejected. Check the Render DEMO_CONTROL_TOKEN value.';
+      return;
+    }
     if (!response.ok) throw Error();
+    message.textContent = 'Shared load set to ' + load + '. Checking health and payments.';
     failures = passes = 0; incident = false; restart();
   } catch {
-    token = '';
-    el('detail').textContent = 'Unable to change shared load. Check the demo control token.';
+    message.textContent = 'Unable to change shared load. Check the service and try again.';
+  } finally {
+    changing = false;
+    for (const id of ['stage1', 'stage2', 'normal']) el(id).disabled = false;
   }
 }
 function restart() {
