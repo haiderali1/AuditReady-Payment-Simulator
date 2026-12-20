@@ -12,6 +12,7 @@ h2{margin:0;font-size:27px;color:#64e1bc}
 section{display:flex;flex-wrap:wrap;gap:14px;margin:18px 0}
 section div{background:white;border-radius:14px;flex:1 1 170px;padding:20px;color:#526678}
 b{display:block;font-size:23px;color:#162c40}
+b.assessment{font-size:18px}
 button,a{font:inherit;font-weight:650;cursor:pointer}
 button{border:none;border-radius:9px;padding:12px 18px;background:#ffcc8b;color:#172f43}
 button+button{background:#dbe8ef}
@@ -35,6 +36,10 @@ small{color:#526678}
 <div>Memory demand / limit<b id="memory">—</b></div>
 <div>Health probe<b id="health">—</b></div>
 <div>₹100 payment<b id="payment">—</b></div>
+</section>
+<section aria-label="Fault assessment">
+<div>Memory assessment<b class="assessment" id="memory-assessment">—</b></div>
+<div>Gateway assessment<b class="assessment" id="gateway-assessment">—</b></div>
 </section>
 <p id="stamp"></p>
 <a href="https://github.com/haiderali1/AuditReady-Payment-Simulator/blob/main/values.yaml">Inspect deployed configuration on GitHub ↗</a>
