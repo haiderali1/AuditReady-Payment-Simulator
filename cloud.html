@@ -15,6 +15,9 @@ b{display:block;font-size:23px;color:#162c40}
 button,a{font:inherit;font-weight:650;cursor:pointer}
 button{border:none;border-radius:9px;padding:12px 18px;background:#ffcc8b;color:#172f43}
 button+button{background:#dbe8ef}
+label{display:block;font-size:14px;font-weight:650}
+input{box-sizing:border-box;width:min(100%,360px);padding:10px;border:1px solid #a7b9c6;border-radius:8px;font:inherit}
+#control-message{min-height:1.6em;font-size:14px}
 a{color:#00675f}
 small{color:#526678}
 </style>
@@ -23,6 +26,9 @@ small{color:#526678}
 <h1>Payment service</h1>
 <article><h2 id="status" role="status">Connecting…</h2>
 <p id="detail">Checking the API and a synthetic ₹100 payment.</p>
+<label for="control-token">Demo control token</label>
+<input id="control-token" type="password" autocomplete="off" spellcheck="false" placeholder="Enter the Render demo control token">
+<p id="control-message" role="status" aria-live="polite">Required to change the shared simulator load.</p>
 <section><button id="stage1">Stage 1 · 192 MiB</button><button id="stage2">Stage 2 · 384 MiB</button><button id="normal">Normal load</button></section>
 </article>
 <section>
