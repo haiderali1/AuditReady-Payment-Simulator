@@ -20,8 +20,16 @@ function setup(controlStatus = 200) {
     }
   });
   runInContext(source, context);
-  return {element, requests, select:load=>runInContext('select('+JSON.stringify(load)+')', context)};
+  return {assess:(health,payment,reason)=>Array.from(runInContext('assessProbes('+JSON.stringify(health)+','+JSON.stringify(payment)+','+JSON.stringify(reason)+')',context)), element, requests, select:load=>runInContext('select('+JSON.stringify(load)+')', context)};
 }
+
+test('separate memory and gateway assessments for shared probes',()=>{
+  const app=setup();
+  assert.deepEqual(app.assess(503,503,'OOMKilled'),['Memory fault','Not evaluated · memory failure']);
+  assert.deepEqual(app.assess(200,504,'GatewayTimeout'),['No memory fault','Gateway timeout']);
+  assert.deepEqual(app.assess(200,200,'Ready'),['No memory fault','No gateway fault']);
+  assert.deepEqual(app.assess(500,500,'Unknown'),['Unclassified','Unclassified']);
+});
 
 test('missing token focuses the field without changing shared load',async()=>{
   const app=setup();

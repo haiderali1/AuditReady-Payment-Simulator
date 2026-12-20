@@ -39,6 +39,15 @@ el('stage1').onclick = () => select('stage1');
 el('stage2').onclick = () => select('stage2');
 el('normal').onclick = () => select('normal');
 document.addEventListener('visibilitychange', restart);
+function assessProbes(health, payment, reason) {
+  if (health===503 && payment===503 && reason==='OOMKilled')
+    return ['Memory fault', 'Not evaluated · memory failure'];
+  if (health===200 && payment===504 && reason==='GatewayTimeout')
+    return ['No memory fault', 'Gateway timeout'];
+  if (health===200 && payment===200)
+    return ['No memory fault', 'No gateway fault'];
+  return ['Unclassified', 'Unclassified'];
+}
 async function check(id) {
   try {
     const signal = AbortSignal.timeout(15000);
@@ -62,13 +71,16 @@ async function check(id) {
     el('memory').textContent = data.demand+' / '+data.limit+' MiB';
     el('health').textContent = 'HTTP '+health.status;
     el('payment').textContent = 'HTTP '+payment.status;
+    const [memoryAssessment,gatewayAssessment] = assessProbes(health.status,payment.status,receipt.reason);
+    el('memory-assessment').textContent = memoryAssessment;
+    el('gateway-assessment').textContent = gatewayAssessment;
     el('stamp').textContent = 'Revision '+data.revision+' · Load '+data.load+' · Checked '+new Date().toLocaleTimeString();
   } catch {
     if (id !== epoch) return;
     failures = passes = 0;
     el('status').textContent = 'Waiting for service';
     el('detail').textContent = 'The service may be waking up or deploying. Retrying automatically.';
-    for (const key of ['memory','health','payment','stamp']) el(key).textContent = '—';
+    for (const key of ['memory','health','payment','stamp','memory-assessment','gateway-assessment']) el(key).textContent = '—';
   }
   if (id === epoch) timer = setTimeout(()=>check(id),5000);
 }
