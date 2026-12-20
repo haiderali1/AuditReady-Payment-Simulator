@@ -11,3 +11,5 @@ services:
     envVars:
       - key: NODE_VERSION
         value: "24"
+      - key: DEMO_CONTROL_TOKEN
+        sync: false

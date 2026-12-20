@@ -41,3 +41,17 @@ These limits and OOM results are synthetic. No container memory is allocated or 
 
 The cloud dashboard detects this failure while visible. Configure AuditReady's gateway-timeout endpoint with matching health and transaction URLs to enable scheduled investigation. The memory stages remain available independently. No real payment is processed.
 
+# Shared simulator state
+
+The cloud dashboard controls a single server-side load. Health and payment
+requests report that state without query parameters. Set `DEMO_CONTROL_TOKEN`
+to a random secret of at least 32 characters in Render before using the stage
+buttons. Enter it when prompted. It is held only in the current page's memory.
+Never commit the token. Without it, load changes are rejected.
+
+The shared load is in memory. On restart, the demo starts at normal load for
+128Mi, Stage 1 (192Mi demand) for 256Mi, or Stage 2 (384Mi demand) for 512Mi.
+This preserves the demonstrated working set after a capacity rollout.
+This demo assumes one Render instance. Configure AuditReady to use `/health` and
+`/api/payments` with no load query. Both monitors can use the same URLs.
+
