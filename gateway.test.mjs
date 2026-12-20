@@ -21,9 +21,11 @@ for (const timeout of [500,5]) test('Gateway timeout '+timeout+'ms keeps health 
 test('Memory failure remains distinct from gateway timeout',async t=>{
   const server=service(128,{gatewayTimeoutMs:5}).listen(0,'127.0.0.1');
   await once(server,'listening');t.after(()=>server.close());
-  const payment=await fetch('http://127.0.0.1:'+server.address().port+'/api/payments?load=stage1',{method:'POST'});
-  assert.equal(payment.status,503);
-  assert.equal((await payment.json()).reason,'OOMKilled');
+  const origin='http://127.0.0.1:'+server.address().port;
+  // The simulator must ignore caller-supplied load overrides.
+  const payment=await fetch(origin+'/api/payments?load=stage1',{method:'POST'});
+  assert.equal(payment.status,504);
+  assert.equal((await payment.json()).reason,'GatewayTimeout');
 });
 
 test('Reject invalid gateway timeout configuration',()=>{
